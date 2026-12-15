@@ -35,7 +35,7 @@ def _uv() -> str:
     uv = shutil.which("uv")
     if not uv:
         raise RuntimeError("Couldn't find the `uv` command; install it or run this from a Terminal where `uv` works.")
-    return str(Path(uv).resolve())
+    return os.path.abspath(uv)  # keep stable symlinks (e.g. ~/.aisuite/bin/uv) instead of a versioned target
 
 
 def plists(dd: DataDir, uv: str, repo: Path = REPO) -> dict[str, dict]:

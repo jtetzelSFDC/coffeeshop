@@ -458,3 +458,15 @@ def test_a_failed_backup_notifies_and_the_syncs_still_run(dd, monkeypatch):
     assert sync_all.run(dd, force=True, notify=lambda t, m: notes.append((t, m))) == 1
     assert calls == ["slack", "google", "github"]
     assert len(notes) == 1 and "Backup" in notes[0][0] and "No space left" in notes[0][1]
+
+
+def test_uv_keeps_stable_symlink_instead_of_versioned_target(tmp_path, monkeypatch):
+    real = tmp_path / "tools" / "uv" / "0.13.7" / "uv"
+    real.parent.mkdir(parents=True)
+    real.write_text("#!/bin/sh\n")
+    link = tmp_path / "bin" / "uv"
+    link.parent.mkdir()
+    link.symlink_to(real)
+    monkeypatch.setattr(schedule.shutil, "which", lambda name: str(link))
+    assert schedule._uv() == str(link)
+
