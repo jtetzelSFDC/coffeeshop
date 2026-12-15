@@ -472,3 +472,37 @@ def test_v2mom_goals_and_chips_show_the_method_name(nb):
     assert "V2MOM M1" in home and "Grade 6: Leads sandbox strategy" in home
     row = c.get("/sheet").text
     assert 'title="Share Release Know-How Across Teams"' in row and "V2MOM M1" not in row
+
+
+def test_app_preloads_slack_sync_modules():
+    import sys
+    for mod in ("classify", "connector", "importer", "kudos", "messages", "parse", "search"):
+        assert f"coffeeshop.slack.{mod}" in sys.modules
+
+
+def test_jobs_surfaces_and_logs_errors_before_first_step(caplog):
+    import logging
+    import time
+    from coffeeshop.web.jobs import Jobs
+
+    jobs = Jobs()
+
+    def crash_early(job):
+        raise PermissionError("Operation not permitted")
+
+    with caplog.at_level(logging.ERROR, logger="coffeeshop.web.jobs"):
+        assert jobs.start("slack", ["Read messages", "Read canvas"], crash_early)
+        for _ in range(100):
+            st = jobs.status().get("slack")
+            if st and st["state"] != "running":
+                break
+            time.sleep(0.01)
+
+    st = jobs.status()["slack"]
+    assert st["state"] == "error"
+    assert st["steps"][0]["state"] == "error"
+    assert "Operation not permitted" in st["steps"][0]["detail"]
+    assert st["steps"][1]["state"] == "skipped"
+    assert "Background job slack failed" in caplog.text
+    assert "Operation not permitted" in caplog.text
+

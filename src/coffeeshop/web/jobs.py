@@ -1,6 +1,7 @@
 """Long syncs run in a background thread; the page polls their step-by-step progress."""
 from __future__ import annotations
 
+import logging
 import threading
 from datetime import datetime
 from typing import Callable
@@ -76,11 +77,18 @@ class Jobs:
             try:
                 fn(job)
             except Exception as exc:  # anything unexpected still ends the job with a readable message
+                logging.getLogger(__name__).exception("Background job %s failed", name)
+                failed, first_pending = False, None
                 for i, st in enumerate(job.steps):
                     if st["state"] == "running":
                         job.fail(i, f"Something went wrong: {exc}")
+                        failed = True
                     elif st["state"] == "pending":
+                        if first_pending is None:
+                            first_pending = i
                         job.skip(i)
+                if not failed and job.steps:
+                    job.fail(first_pending if first_pending is not None else 0, f"Something went wrong: {exc}")
                 job.finish("The sync stopped early. Try again; if it keeps failing, the message above says why.")
             else:
                 if job.state == "running":

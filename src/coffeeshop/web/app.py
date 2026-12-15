@@ -24,7 +24,8 @@ from ..guide import service as gsvc
 from ..guide.parse import GuideFormatError, read_workbook
 from ..guide.topics import grouped, short_name, suggest
 from ..setup import choose_level, find_role, run_checks
-from ..slack import importer as slack_imp
+from ..slack import (classify as _slack_classify, connector as _slack_connector, importer as slack_imp,
+                     kudos as _slack_kudos, messages as _slack_messages)  # preload so run_slack never hits disk later
 from ..storage.removal import remove_entry, restore_entry
 from ..storage.sync_log import status as sync_status
 from ..v2mom import connector as v2mom_conn, links as v2mom_links, report as v2mom_report, store as v2mom_store
